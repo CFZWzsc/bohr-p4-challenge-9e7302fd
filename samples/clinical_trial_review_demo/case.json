@@ -1,0 +1,24 @@
+{
+  "case_id": "demo-hfpef-exercise-rct-audit",
+  "task_instruction": "Perform a comprehensive source-bound research methods and statistical review of the HFpEF-MOVE randomized controlled trial manuscript and companion outcomes table across all five declared review facets. Distinguish confirmed methodological/statistical defects from unreported details (not_reported vs not_done) and verified sound practices, apply Cochrane RoB 2 weakest-link domain logic and SAMPL statistical checks, bind every root key in output_contract, and keep /app/output/result.json <= 22,528 bytes.",
+  "review_facets": [
+    "study_design_and_rob2",
+    "variable_definition_and_endpoints",
+    "statistical_methods_and_sampl",
+    "sample_size_power_and_attrition",
+    "results_reporting_and_governance"
+  ],
+  "output_contract": {
+    "case_id": "string",
+    "status": "string",
+    "executive_summary": "object",
+    "rob2_weakest_link_assessment": "object",
+    "facet_coverage_matrix": "array",
+    "statistical_recomputation_audit": "array",
+    "findings": "array",
+    "conflicts": "array",
+    "unverifiable_and_limits": "array",
+    "actionable_revision_plan": "array",
+    "verification": "object"
+  }
+}

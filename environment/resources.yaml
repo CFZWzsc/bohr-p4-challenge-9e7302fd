@@ -1,0 +1,39 @@
+# Offline runtime capability manifest for StatReviewFoundry
+skill_name: stat-review-foundry
+engine_package: stat_review_foundry
+cli_entrypoint: bin/review_foundry_cli.py
+safe_smoke_wrapper: scripts/run_skill_safe.py
+python_min_version: "3.10"
+network_access: disabled
+dependencies:
+  mandatory:
+    - python-stdlib
+  optional_guarded:
+    - fitz
+    - pypdf
+    - docx
+    - openpyxl
+    - scipy
+supported_inputs:
+  - pdf
+  - md
+  - txt
+  - csv
+  - tsv
+  - json
+  - jsonl
+  - docx
+  - xlsx
+deliverables:
+  stage1_digest:
+    - stat_recomputations.csv
+  agent_authored:
+    - review-report.md
+    - result.json
+  stage5_synced:
+    - checklist.csv
+    - rob2_sampl_summary.json
+budget_guards:
+  result_json_max_bytes: 22528
+  audit_brief_max_chars: 7000
+  max_turns_target: 5
