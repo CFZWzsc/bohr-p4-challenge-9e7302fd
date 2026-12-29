@@ -1,0 +1,24 @@
+{
+  "case_id": "demo-cardiorenal-rct-2026",
+  "title": "Illustrative Methods & Statistics Review Demo (Cardiorenal RCT)",
+  "task_instruction": "Conduct a source-bound research methods and biostatistics audit of manuscript.md and trial_endpoints.csv across all five review facets, separating verified statistical flaws from reporting omissions.",
+  "review_facets": [
+    "study_design",
+    "variable_definition",
+    "statistical_method",
+    "sample_size_power",
+    "results_reporting"
+  ],
+  "output_contract": {
+    "case_id": "string",
+    "status": "string",
+    "recommendation": "string",
+    "summary": "string",
+    "study_design_profile": "object",
+    "facet_coverage": "object",
+    "rob2_assessment": "object",
+    "findings": "array",
+    "report_file": "methods_review_report.md",
+    "checklist_file": "review_checklist.csv"
+  }
+}

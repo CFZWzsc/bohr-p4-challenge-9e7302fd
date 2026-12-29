@@ -1,67 +1,66 @@
 ---
-name: research-methods-stat-audit
-description: 对科研论文手稿、PDF 全文及统计附表开展自适应研究设计与方法学统计审查。结合研究设计自动匹配 EQUATOR 规范、SAMPL 统计核查与对应偏倚工具（RCT 用 RoB 2、观察性用 ROBINS-I/STROBE、预测模型查数据泄漏、动物/实验查伪重复），交付可逐条回链原文的中文审查单与严格覆盖动态 output_contract 的 /app/output/result.json（<= 22,528 B）。
+name: methods-stat-rob2-sampl-reviewer
+description: Executes source-bound methodological and biostatistical peer audits on full scientific manuscripts and tables via Cochrane RoB 2, GRADE, and SAMPL rules, delivering pinpoint locator-grounded findings and a compact contract-bound /app/output/result.json.
 ---
 
-# 科研方法与统计严谨性审查工作台
+# 科研方法与生物统计学源绑定审查规范（RoB 2 · GRADE · SAMPL）
 
-## 适用边界与语言原则
+## 1. 契约路径与硬性边界（先读后写）
 
-- **适用**：输入含稿件正文、PDF、章节文本或汇总附表，要求对研究设计、变量定义、统计方法、样本量与结果报告逐项审查并交付带原文位置、严重度与可执行修改方案的复核清单。
-- **不适用**：联网文献检索与综述撰写、全文翻译、语言润色、代替期刊编辑给出录用或拒稿终裁、凭空补算缺失原始数据。
-- **语种规范**：审查正文与 `result.json` 分析字段全部采用严谨自然的中文撰写；每条原文逐字短引（`<= 135` 字符）**必须保留源材料原始语种与字符**，严禁翻译或改写原句。
+- **输入来源**：读取 `/input/case.json`（含 `case_id`、`output_contract` 与审查维度）、`/input/task.md` 及同目录全部稿件/补充表格（PDF/MD/TXT/DOCX/CSV/TSV/XLSX/JSON/YAML）；按真实文本内容判别角色，绝不凭文件名臆断。
+- **主交付物**：`/app/output/result.json` 必须完整覆盖 `/input/case.json -> output_contract` 全部根键、原样保留 `case_id`，并维持顶层溯源键 `sources`、`uncertainties`、`change_records`；最终体积严格控制在 **`<= 20,500 B`**（由 `audit --autofix` 无损压紧，绝不删减引文、定位或裁决）。
+- **伴生文件**：若 `output_contract` 或任务声明了 `.md` / `.csv` 产物路径，按原文件名落盘于 `/app/output/`；未另行声明时同步生成 `/app/output/methods_review_report.md` 与 `/app/output/review_checklist.csv`。
+- **禁用浪费轮次**：禁止浏览或读取 `/skills/weekly-skill/scripts/` 源码，禁止用临时脚本重复解析稿件，所有提取与校验均经由下方两条 CLI 完成。
 
-## 渐进式参考手册（疑难情形按需查阅；常规案例读完预检简报与原文即可直接出稿）
+## 2. 四步低轮次执行流（64 请求 / 900 s 预算）
 
-| 手册路径 | 查阅场景 |
-|---|---|
-| `references/design_and_bias_framework.md` | 判定研究设计类型并匹配对应偏倚工具（RoB 2 / ROBINS-I / TRIPOD / ARRIVE / PRISMA）、核查混杂与因果越界 |
-| `references/statistical_audit_checklist.md` | 核查变量口径、分布与方差假设（含偏态 `SD >= Mean`）、多重比较、样本效能及确定性统计复算规则 |
-| `references/evidence_and_severity_rules.md` | 执行四类引文角色、数字守恒、未报告与未执行隔离、严重度校准、内部冲突与不可核验项处置 |
-| `references/contract_and_edge_cases.md` | 绑定四种动态 `output_contract`、处理诚实空数组 `[]`、`status` 映射、22 KB 无损压紧及异常输入降级 |
+1. **步骤 1 · 无截断全文索引与统计初检（`index`）**
+   ```bash
+   python3 /skills/weekly-skill/scripts/run_skill.py index --input /input --work /app/work --output /app/output
+   ```
+   全量索引正文段落、章节标题、Markdown/CSV/XLSX/DOCX 表格单元与 PDF 页码，运行确定性统计复算（`t`/`F`/`chi2`/`z` 精确 $p$ 值、`df < N`、置信区间包络、`k/N` 百分比与各组人数守恒），写出 `/app/work/indexed_paper.md`、`/app/work/paper_manifest.json` 与 `/app/output/stat_diagnostics.csv`。
+2. **步骤 2 · 并行精读契约与全量索引（`read_file`）**
+   同一轮并行读取 `/input/case.json`、`/app/work/indexed_paper.md` 与 `/input/task.md`（若存在），核对全部待审维度、预检异常项及 `output_contract` 键型。
+3. **步骤 3 · 分轮落盘审查报告与结构化结果（`write_file`）**
+   避免单轮超 16,384 tokens：先写出可编辑审查单（`methods_review_report.md` 或契约指定 `.md` 路径），下一轮写出 `/app/output/result.json`。逐条问题必须同时给出精准 `locator`、来自正文或表格的逐字 `quote`、归属类别、严重度及依据、可落地修改或核验动作。
+4. **步骤 4 · 非破坏性复核与无损压紧（`audit --autofix`）**
+   ```bash
+   python3 /skills/weekly-skill/scripts/run_skill.py audit --input /input --work /app/work --output /app/output --autofix
+   ```
+   校验全契约键、回查正文与表格逐字引文（相似度 `>= 0.90` 自动对齐原文空白差异）、检验 RoB 2 与 GRADE 逻辑、补齐声明的伴生文件并无损压缩至 `<= 20.5 KB`。返回 `"ok": true` 时立即终止工具调用并简洁汇报。
 
-## 核心审查体系（五轴 + 六类全覆盖）
+## 3. 方法学与统计裁决铁律
 
-1. **先识设计、再配工具（严禁将 RCT 专属条款硬套非随机研究）**：
-   - 随机对照试验按 **CONSORT + RoB 2 五域最弱环节法则** 审查；观察性/横断面研究按 **STROBE + ROBINS-I** 审查混杂、选择偏倚与因果越界；预测/机器学习按 **TRIPOD/PROBAST** 审查数据泄漏与验证隔离；动物/实验室研究按 **ARRIVE 2.0** 审查实验单元与伪重复；系统综述按 **PRISMA + GRADE** 审查异质性与证据分级。
-2. **五大审查轴 + 六类专题覆盖记录**：
-   - 必须完整走查 **研究设计、变量定义、统计方法、样本量与检验效能、结果报告与规范** 五大检查轴；同步记录 **事实核验、引用支持、方法设计、统计报告、论证链、学术规范** 六类覆盖状态（`issue_found` / `checked_no_issue` / `not_checked` 并写明原因）。
-3. **确定性复算与正文逻辑交叉核验**：
-   - 离线复算分组人数之和与总 `N` 守恒、跨章节 `N` 一致性、`k/N` 百分比、效应量点估计与 95% CI 包络及无效值极性、`t/F/chi2/z/r` 精确双侧/上尾 `p` 值、`df < N` 上界；同时核查**文字显著性结论与所报 `p` 值极性是否矛盾**、非负指标 `SD >= Mean` 偏态警示、引言承诺分析是否在结果交付，以及利益冲突与资助披露是否自洽。
-4. **三态认知隔离与相称严重度（绝不强行凑错）**：
-   - **`verified_flaw`（坐实缺陷）**：原文坐实的方法错配、数据泄漏、因果越界或数学不可能。仅当核心推论失效或算术矛盾时评 `high`，削弱严谨性或仅报 `p < 0.05` 缺区间评 `medium`，细微规范瑕疵评 `low`。
-   - **`not_reported`（报告缺失 ≠ 未执行）**：材料未交代分配隐藏、效能推导、缺失机制或代码链接，统一记 `not_reported` + `AUTHOR_INPUT_NEEDED`（`low`/`medium`），**绝不单凭未报告升格为 `high` 或推定学术不端**。
-   - **`verified_sound`（核验合规）**：经核对成立的设计与统计做法正面确认；若某审查面或维度确无缺陷，保留诚实空数组 `[]` 与 `checked_no_issue`，绝不编造问题。
-   - **方法学修改建议**：严格由已报严重度推导（含 `high` → `major_revision`；仅 `medium` → `minor_revision`；否则 `no_blocking_issues`），声明不替代编辑决策。
+- **Cochrane RoB 2（按结局五域木桶短板）**：针对具体结局分别评价 `randomization`、`deviations`、`missing_outcome`、`measurement`、`selection_reporting`，总体风险严格取五域最差值（Worst-domain floor），**严禁对各域赋分求和**；清晰区分 `not_reported`（未交代，即 `No information`）与 `not_done`（明示未执行）。
+- **GRADE 证据确定性（五降三升）**：随机试验起点 `high`、观察性研究起点 `low`，依据偏倚风险、不一致性（核查 $I^2$）、间接性、不精确性（核查 95% CI 跨零/跨 1 与宽度）及发表偏倚执行降级，仅观察性研究无严重降级时可按大效应量、剂量反应、反向混杂升级。
+- **SAMPL 五元组与数学硬伤**：核查正态/方差齐性前提检验与参数/非参数选型匹配度；拦截裸写 `NS` 或阈值型 `p < 0.05`（`p < 0.001` 除外）；查验统计量+自由度+精确双侧 $p$ 值+效应量+95% CI+多重比较校正（BH-FDR/Holm）；对倒置或点估计越界 CI、`df >= N`、比例算术矛盾、入组/失访总数不闭合、观察性设计（STROBE）下的因果越界表述标记为坐实缺陷（`verified_flaw`）。
+- **五大核心检查面全覆盖**：
+  - `study_design`：对照设置、随机化与分配隐藏、设盲角色、试验注册与预设终点、CONSORT/STROBE/PRISMA/ARRIVE 报告规范对齐。
+  - `variable_definition`：暴露/结局/协变量口径与测量工具一致性、连续变量切点依据、单位统一与缺失值处理机制。
+  - `statistical_method`：检验模型与数据结构及独立性匹配、前提检验、多重比较与重复测量/交互项建模、敏感性分析。
+  - `sample_size_power`：先验样本量与把握度依据、效应量来源、入组与各组分析例数闭合及失访剔除流向。
+  - `results_reporting`：效应量与 95% CI、精确双侧 $p$ 值、统计量与自由度、正文与补充表格数值逐项自洽。
 
-## 五步精简执行流（离线 Harbor 约束：64 请求 / 900s / 16,384 tokens）
+## 4. 诚实边界与状态裁决表
 
-> **严守执行纪律（防跑偏与轮次耗尽）**：`run_python_or_shell` **仅允许**调用下方 `scan` 与 `finalize --autofix` 两条命令；**严禁**查阅 `/skills/weekly-skill/tools/*.py` 或 `method_audit_core/*.py` 源码，**严禁**执行 `ls`/`grep`/`tail`/`python3 -c` 或自写临时脚本；第 2 步读完后**立即**进入第 3–4 步写出最终产物。
+| 场景或证据状态 | 推荐 `status` / `epistemic_status` | 强制纪律 |
+|---|---|---|
+| 稿件完整可读且契约键全覆盖 | `complete`（或契约枚举 `answered`/`success`） | 严禁自贬写 `partial`；洁净稿件如实输出 `findings: []` |
+| 数学不可能 / 统计矛盾 / 因果越界 | `verified_flaw`（`critical`/`high`） | 必附精准 `locator`、逐字 `quote`、复算值与可执行修改步骤 |
+| 稿件未交代程序或报告项缺漏 | `reporting_omission`（`medium`/`low`） | 明确写 `not_reported`，禁混淆为 `not_done` 或指控学术不端 |
+| 目录缺失 / 空输入 / 扫描件无文本层 | `missing_input` / `empty_input` / `partial` | 停止脑补，如实登记 `uncertainties` 并正常退出 |
 
-### 第 1 步 · 离线全文摄取、设计识别与统计复算（`scan`）
-```bash
-python3 /skills/weekly-skill/tools/audit_workbench.py scan --input /input --work /app/work --out /app/output
-```
-只读解析 `/input` 全部文件（PDF/MD/TXT/CSV/TSV/JSON/JSONL/DOCX/XLSX，按内容判角色），写出完整锚点稿 `/app/work/source_lines.txt`（`[S001]..`）、中文预检简报 `/app/work/audit_brief_zh.md` 及确定性复算表 `/app/output/stat_verification.csv`；正常可读稿件下**绝不在本轮预写空壳 `result.json`**。
+- **严禁捏造缺陷（No Forced Defects）**：若稿件设计严谨、算术自洽且报告完整，必须如实给出 `findings: []` 与 `no_blocking_issues`，绝不为凑条数强行挑错，也绝不编造新原始数据或指责学术不端。
+- **离线自检与独立入口**：支持 `oneshot`、`--input/--output`、`--case/--output` 及 `--selftest`（标准输出严格 `<= 2 KB`、错误流 `0 B`）。
 
-### 第 2 步 · 单轮并行精读契约与全文（`read_file`）
-单轮并行读取 `/app/work/audit_brief_zh.md` 与 `/app/work/source_lines.txt`（若上下文未提供则同轮读 `/input/case.json` 与 `/input/task.md`）；读完**立即**进入第 3 步，不重复读取 `references/*.md`、CSV 或脚本源码。
+## 5. 异常输入处置与交付自检
 
-### 第 3 步 · 一次性写出中文审查报告（`write_file`）
-直接写至 `output_contract` 指定的 Markdown 报告路径（未指定则写 `/app/output/review-report.md`），按六节组织：总体裁决与自适应偏倚总览 → 坐实方法与统计硬伤 → 报告缺失项（与未执行隔离） → 经核验的合规做法 → 五轴与六类覆盖矩阵 → 稿件内部冲突、不可核验项与边界说明。单轮仅写此报告，写完即进第 4 步。
+- **表格与跨页引文**：优先直接复制 `/app/work/indexed_paper.md` 中的正文或表格单元原句；若存在细微空白或连字符差异，`audit --autofix` 将在相似度 `>= 0.90` 时自动对齐并登记于 `change_records`。
+- **缺失材料与不可核验边界**：未提供个体级原始数据、分析脚本或外部被引全文时，统一记入 `uncertainties` 并标为不可重算边界，严禁将未提供原始数据判为方法学错误。
+- **单轮写盘防截断**：报告与 `result.json` 分两轮写入，不在 JSON 中重复粘贴整篇长报告正文；写完直接执行 `audit --autofix` 验证字节上限与契约完整性。
 
-### 第 4 步 · 一次性写出契约完备的紧凑 `result.json`（`write_file`）
-一次性写出 `/app/output/result.json`（目标 `10–18 KB`，上限 `22,528 B`），写完**立即**进入第 5 步，切勿反复改写压字节：
-- `case_id` 原样复制；覆写 `output_contract` 全部根键，无 `TODO`/`pending` 占位；确无缺陷的列表字段保留诚实空数组 `[]`。
-- 完整可读稿件的 `"status"` 写 `"answered"`（若 `output_contract` 显式声明其他枚举则遵从契约）；仅缺材料、无文本扫描件或损毁 JSON 才写 `"partial"` / `"insufficient_input"` / `"failed"`。
-- 每条 finding 必含精准定位、原语种逐字短引（`<= 135` 字符）、`quote_role`、缺陷归类、相称严重度与落句修改建议；正面回应第 1 步检出的全部 `verified_flaw` 统计硬伤。
+## 6. 按需参考规范
 
-### 第 5 步 · 非阻塞终审校验、22 KB 无损压紧与伴生账本同步（`finalize --autofix`）
-```bash
-python3 /skills/weekly-skill/tools/audit_workbench.py finalize --input /input --work /app/work --out /app/output --autofix
-```
-核验 JSON 合法性、对齐 `case_id` 与 `status`、保留诚实空数组、自动贴合相似度 `>= 0.88` 的原文短引、检查数字守恒、无损压紧超 `22,528 B` 的 `result.json`，并同步生成 `/app/output/checklist.csv`、`/app/output/method_bias_summary.json` 及契约声明的伴生文件。返回 `"ok": true` 后**立即停止全部工具调用**并输出简洁中文摘要。
-
-## 离线依赖与异常兜底
-
-纯 Python 3.10+ 标准库即可离线运行（内建 16 节点 Gauss-Legendre 数值求积精确计算 `t/F/chi2/z/r` 尾部概率）；`fitz`、`pypdf`、`docx`、`openpyxl`、`scipy` 均以 `try ... except ImportError:` 保护。遇缺失 `/input`、空 `{}`、损毁 JSON 或纯扫描件时安全降级并退出码 `0`；内置自检 `tools/audit_workbench.py --selftest`，三态烟测入口 `scripts/sk_entry.py`。
+- `references/rob2_grade_audit_protocol.md`：RoB 2 五域信号判据、木桶短板法则与 GRADE 五降三升量化对照表。
+- `references/sampl_and_study_design_checks.md`：SAMPL 五元组、统计复算硬伤清单、CONSORT/STROBE/PRISMA/ARRIVE 核查要点与严重度分级标准。
+- 最小可运行示例：`examples/cardiorenal_rct_stat_review/`（演示契约格式、正文/表格双轨定位与统计复算，非正式测评用例）。

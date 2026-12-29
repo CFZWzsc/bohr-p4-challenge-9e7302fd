@@ -1,38 +1,40 @@
-# Offline runtime manifest for research-methods-stat-audit
-skill_name: research-methods-stat-audit
-core_package: method_audit_core
-workbench_cli: tools/audit_workbench.py
-smoke_entrypoint: scripts/sk_entry.py
-python_min_version: "3.10"
-network_required: false
-dependencies:
-  standard_library: true
-  optional_guarded:
-    - fitz
+skill:
+  name: methods-stat-rob2-sampl-reviewer
+  version: "1.0.0"
+  domain: research-methods-and-biostatistics-review
+  offline_capable: true
+
+runtime:
+  python_min_version: "3.10"
+  required_libraries:
+    - python-stdlib
+  optional_libraries:
+    - pymupdf
     - pypdf
-    - docx
+    - pdfplumber
+    - python-docx
     - openpyxl
+    - pyyaml
+    - pandas
+    - numpy
     - scipy
-supported_formats:
-  - pdf
-  - md
-  - txt
-  - csv
-  - tsv
-  - json
-  - jsonl
-  - docx
-  - xlsx
+
+entrypoints:
+  cli: scripts/run_skill.py
+  commands:
+    - index
+    - audit
+    - oneshot
+    - --selftest
+
+references:
+  - references/rob2_grade_audit_protocol.md
+  - references/sampl_and_study_design_checks.md
+
 deliverables:
-  scan_stage:
-    - stat_verification.csv
-  agent_authored:
-    - review-report.md
-    - result.json
-  finalize_synced:
-    - checklist.csv
-    - method_bias_summary.json
-limits:
-  result_json_max_bytes: 22528
-  brief_max_chars: 6800
-  non_blocking_finalize: true
+  required:
+    - /app/output/result.json
+  companion:
+    - /app/output/methods_review_report.md
+    - /app/output/review_checklist.csv
+    - /app/output/stat_diagnostics.csv

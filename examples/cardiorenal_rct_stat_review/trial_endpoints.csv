@@ -1,0 +1,6 @@
+Endpoint,Dual_Therapy_Arm,Standard_Care_Arm,Effect_Estimate_95CI,Reported_P
+UACR_30pct_Reduction,42/68 (61.8%),25/64 (39.1%),OR = 2.15 (95% CI [2.40, 3.85]),0.009
+SBP_Change_mmHg,-6.4 +/- 9.1,-2.9 +/- 8.7,MD = -3.5 (95% CI [-6.5, -0.5]),0.011
+NT_proBNP_Change,-21.4%,-8.2%,Not_Reported,p < 0.05
+eGFR_Slope_mL_min_yr,-1.1 +/- 2.4,-1.4 +/- 2.6,MD = 0.3 (95% CI [-0.5, 1.1]),NS
+Hyperkalemia_gt_5_5,11/68 (22.1%),4/64 (6.3%),RR = 2.59 (95% CI [0.87, 7.72]),0.088
